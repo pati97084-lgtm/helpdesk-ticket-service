@@ -30,8 +30,15 @@ hours**, not wall-clock time.
   ticket that was never resolved.
 - **Audit trail.** Every change (status, priority, team, assignee, tags, breaches) is
   stored as an event with who made it and when.
+- **Macros.** Canned replies with placeholders (`{{customer.firstName}}`,
+  `{{ticket.reference}}`, `{{agent.name}}`, ...) that can also add tags and change the
+  status. They run through the normal ticket operations in one transaction, so SLA
+  tracking and the audit trail work as usual. Unknown placeholders are rejected when
+  the macro is saved.
+- **Customer satisfaction.** Customers can rate a resolved ticket once, 1-5, within 14
+  days. The rating is credited to the agent who owned the ticket.
 - **Reporting.** Volume, backlog by status and priority, SLA compliance, average
-  business minutes to first response and per-agent workload for any period.
+  business minutes to first response, CSAT and per-agent workload for any period.
 
 ## Tech stack
 
@@ -74,6 +81,14 @@ curl -s -X POST localhost:8080/api/tickets/HD-1/comments -H 'Content-Type: appli
   -d '{"authorType": "AGENT", "agentId": 1, "body": "Which account is this for?"}'
 curl -s -X POST localhost:8080/api/tickets/HD-1/status -H 'Content-Type: application/json' \
   -d '{"status": "PENDING", "agentId": 1}'
+
+# Or do both with a macro
+curl -s -X POST localhost:8080/api/macros -H 'Content-Type: application/json' -d '{
+  "name": "Ask for account", "setStatus": "PENDING", "addTags": ["awaiting-info"],
+  "body": "Hi {{customer.firstName}}, which account is {{ticket.reference}} about? {{agent.name}}"
+}'
+curl -s -X POST localhost:8080/api/tickets/HD-1/macros/1 -H 'Content-Type: application/json' \
+  -d '{"agentId": 1}'
 ```
 
 ## API overview
@@ -90,6 +105,10 @@ curl -s -X POST localhost:8080/api/tickets/HD-1/status -H 'Content-Type: applica
 | `POST` | `/api/tickets/{ref}/comments` | Agent reply, internal note or customer reply |
 | `GET` | `/api/tickets/{ref}/comments` | Conversation (`includeInternal=true` for notes) |
 | `GET` | `/api/tickets/{ref}/events` | Audit trail |
+| `POST` | `/api/tickets/{ref}/macros/{macroId}` | Apply a macro as an agent |
+| `POST`/`GET` | `/api/tickets/{ref}/satisfaction` | Customer rating (CSAT) |
+| `POST`/`GET` | `/api/macros` | Create and list macros |
+| `POST` | `/api/macros/{id}/deactivate` | Retire a macro |
 | `POST`/`GET` | `/api/teams` | Teams |
 | `POST`/`GET`/`PATCH` | `/api/agents` | Agents, roles, capacity |
 | `POST`/`GET` | `/api/customers` | Customers |
@@ -135,15 +154,17 @@ helpdesk:
 
 ```
 src/main/java/io/github/pati97084/helpdesk
-├── ticket      tickets, workflow, comments, events, search, assignment
-├── sla         business calendar, SLA policy, breach sweep
-├── agent       agents and roles
-├── team        teams
-├── customer    customers
-├── report      summary reporting
-├── web         error handling
-├── config      properties, beans, scheduling
-└── common      shared exceptions and paging
+├── ticket       tickets, workflow, comments, events, search, assignment
+├── sla          business calendar, SLA policy, breach sweep
+├── agent        agents and roles
+├── team         teams
+├── customer     customers
+├── macro        canned replies
+├── satisfaction customer satisfaction ratings
+├── report       summary reporting
+├── web          error handling
+├── config       properties, beans, scheduling
+└── common       shared exceptions and paging
 ```
 
 ## License
