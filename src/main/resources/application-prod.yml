@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/helpdesk}
+    username: ${DATABASE_USERNAME:helpdesk}
+    password: ${DATABASE_PASSWORD:helpdesk}
+
+helpdesk:
+  business-hours:
+    zone: ${HELPDESK_TIME_ZONE:Europe/London}
+
+springdoc:
+  swagger-ui:
+    enabled: false
