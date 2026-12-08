@@ -5,7 +5,14 @@ import io.github.pati97084.helpdesk.agent.AgentService;
 import io.github.pati97084.helpdesk.common.BusinessRuleException;
 import io.github.pati97084.helpdesk.common.ConflictException;
 import io.github.pati97084.helpdesk.common.NotFoundException;
+import io.github.pati97084.helpdesk.config.HelpdeskProperties;
 import io.github.pati97084.helpdesk.ticket.AuthorType;
+import io.github.pati97084.helpdesk.ticket.Ticket;
+import io.github.pati97084.helpdesk.ticket.TicketEvent;
+import io.github.pati97084.helpdesk.ticket.TicketEventRepository;
+import io.github.pati97084.helpdesk.ticket.TicketEventType;
+import io.github.pati97084.helpdesk.ticket.TicketReference;
+import io.github.pati97084.helpdesk.ticket.TicketRepository;
 import io.github.pati97084.helpdesk.ticket.TicketService;
 import io.github.pati97084.helpdesk.ticket.TicketStatus;
 import io.github.pati97084.helpdesk.ticket.dto.CommentRequest;
@@ -38,12 +45,20 @@ public class MacroService {
     private final MacroRepository macros;
     private final TicketService ticketService;
     private final AgentService agentService;
+    private final TicketRepository tickets;
+    private final TicketEventRepository events;
+    private final HelpdeskProperties properties;
     private final Clock clock;
 
-    public MacroService(MacroRepository macros, TicketService ticketService, AgentService agentService, Clock clock) {
+    public MacroService(MacroRepository macros, TicketService ticketService, AgentService agentService,
+                        TicketRepository tickets, TicketEventRepository events, HelpdeskProperties properties,
+                        Clock clock) {
         this.macros = macros;
         this.ticketService = ticketService;
         this.agentService = agentService;
+        this.tickets = tickets;
+        this.events = events;
+        this.properties = properties;
         this.clock = clock;
     }
 
@@ -97,8 +112,15 @@ public class MacroService {
         if (target != null && ticketService.get(reference).status() != target) {
             ticketService.changeStatus(reference, new StatusChangeRequest(target, agent.getId(), null));
         }
-        ticketService.recordMacroApplied(reference, macro.getName(), agent.getId());
+        recordApplied(reference, macro, agent);
         return ticketService.get(reference);
+    }
+
+    private void recordApplied(String reference, Macro macro, Agent agent) {
+        long ticketId = TicketReference.parse(properties.ticketPrefix(), reference);
+        Ticket ticket = tickets.findById(ticketId).orElseThrow(() -> new NotFoundException("Ticket", reference));
+        events.save(new TicketEvent(ticket, TicketEventType.MACRO_APPLIED, null, macro.getName(), agent,
+                clock.instant()));
     }
 
     private Macro require(Long macroId) {
