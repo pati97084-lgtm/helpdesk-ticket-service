@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,6 +24,7 @@ public class SlaPolicy {
 
     private final Map<TicketPriority, SlaTarget> targets = new EnumMap<>(TicketPriority.class);
 
+    @Autowired
     public SlaPolicy(HelpdeskProperties properties) {
         this(properties.sla());
     }

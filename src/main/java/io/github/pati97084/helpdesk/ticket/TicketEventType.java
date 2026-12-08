@@ -1,0 +1,16 @@
+package io.github.pati97084.helpdesk.ticket;
+
+public enum TicketEventType {
+    CREATED,
+    STATUS_CHANGED,
+    PRIORITY_CHANGED,
+    ASSIGNED,
+    UNASSIGNED,
+    TEAM_CHANGED,
+    SUBJECT_CHANGED,
+    TAGS_CHANGED,
+    COMMENT_ADDED,
+    FIRST_RESPONSE_BREACHED,
+    RESOLUTION_BREACHED,
+    AUTO_CLOSED
+}
