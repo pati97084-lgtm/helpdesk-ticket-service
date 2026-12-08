@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Period figures ({@code created}, {@code resolved}, SLA compliance) cover {@code from}
- * to {@code to} inclusive in the desk's time zone. Backlog figures are a snapshot of now.
+ * Period figures ({@code created}, {@code resolved}, SLA compliance, satisfaction) cover
+ * {@code from} to {@code to} inclusive in the desk's time zone. Backlog figures are a
+ * snapshot of now.
  *
  * @param averageFirstResponseMinutes mean business minutes to first reply; null if none
  */
@@ -22,5 +23,6 @@ public record SummaryReport(
         SlaCompliance firstResponse,
         SlaCompliance resolution,
         Double averageFirstResponseMinutes,
+        SatisfactionSummary satisfaction,
         List<AgentWorkload> agents) {
 }
