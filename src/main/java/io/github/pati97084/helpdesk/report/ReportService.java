@@ -3,6 +3,7 @@ package io.github.pati97084.helpdesk.report;
 import io.github.pati97084.helpdesk.agent.Agent;
 import io.github.pati97084.helpdesk.agent.AgentRepository;
 import io.github.pati97084.helpdesk.common.BusinessRuleException;
+import io.github.pati97084.helpdesk.satisfaction.SatisfactionRepository;
 import io.github.pati97084.helpdesk.sla.BusinessCalendar;
 import io.github.pati97084.helpdesk.ticket.TicketPriority;
 import io.github.pati97084.helpdesk.ticket.TicketRepository;
@@ -25,11 +26,14 @@ public class ReportService {
 
     private final TicketRepository tickets;
     private final AgentRepository agents;
+    private final SatisfactionRepository ratings;
     private final BusinessCalendar calendar;
 
-    public ReportService(TicketRepository tickets, AgentRepository agents, BusinessCalendar calendar) {
+    public ReportService(TicketRepository tickets, AgentRepository agents, SatisfactionRepository ratings,
+                         BusinessCalendar calendar) {
         this.tickets = tickets;
         this.agents = agents;
+        this.ratings = ratings;
         this.calendar = calendar;
     }
 
@@ -73,7 +77,16 @@ public class ReportService {
                 SlaCompliance.of(samples.size(), lateResponses),
                 SlaCompliance.of(resolved, resolvedLate),
                 averageFirstResponseMinutes,
+                satisfaction(start, end),
                 workloads(start, end));
+    }
+
+    private SatisfactionSummary satisfaction(Instant start, Instant end) {
+        Map<Integer, Long> counts = new HashMap<>();
+        for (Object[] row : ratings.countByScore(start, end)) {
+            counts.put(((Number) row[0]).intValue(), ((Number) row[1]).longValue());
+        }
+        return SatisfactionSummary.of(counts);
     }
 
     private Map<TicketStatus, Long> backlogByStatus() {
